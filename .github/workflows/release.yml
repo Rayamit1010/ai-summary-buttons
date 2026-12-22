@@ -1,23 +1,47 @@
 name: Release
 
-# Push a tag such as v2.5.3 to publish a GitHub release with the installable plugin zip.
+# Push a tag such as v2.5.3 on a commit that is already on main and passed CI
+# to publish a GitHub release with the installable plugin zip.
 on:
   push:
     tags: ['v*']
 
 permissions:
   contents: write
+  actions: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Check the tag matches the plugin version
+      - name: Tag matches all three version numbers
+        run: bash scripts/check-version.sh "$GITHUB_REF_NAME"
+
+      - name: Tagged commit is on main
         run: |
-          header=$(grep -m1 -E '^\s*\*\s*Version:' ai-summary-buttons.php | sed -E 's/.*Version:\s*//' | tr -d '[:space:]')
-          test "v$header" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match plugin version $header"; exit 1; }
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points at $GITHUB_SHA, which is not on main. Merge first, then tag the merged commit."
+            exit 1
+          fi
+
+      - name: Tagged commit passed CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq '.total_count')
+          if [ "$passed" -lt 1 ]; then
+            echo "::error::No successful CI run for $GITHUB_SHA. Wait for CI on main to pass, then push the tag again."
+            exit 1
+          fi
 
       - name: Build the plugin zip
         run: |
@@ -25,7 +49,15 @@ jobs:
           cp -r ai-summary-buttons.php readme.txt LICENSE admin assets elementor includes pro build/ai-summary-buttons/
           cd build && zip -qr "ai-summary-buttons-${GITHUB_REF_NAME#v}.zip" ai-summary-buttons
 
+      - name: Tag still points at the built commit
+        run: |
+          remote=$(git ls-remote origin "refs/tags/$GITHUB_REF_NAME^{}" "refs/tags/$GITHUB_REF_NAME" | awk 'NR==1 || /\^\{\}$/ {sha=$1} END {print sha}')
+          if [ "$remote" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME was moved or deleted (now '${remote:-missing}', built $GITHUB_SHA). Not publishing."
+            exit 1
+          fi
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "build/ai-summary-buttons-${GITHUB_REF_NAME#v}.zip" --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" "build/ai-summary-buttons-${GITHUB_REF_NAME#v}.zip" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
