@@ -39,7 +39,7 @@ jobs:
         run: |
           passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq '.total_count')
           if [ "$passed" -lt 1 ]; then
-            echo "::error::No successful CI run for $GITHUB_SHA. Wait for CI on main to pass, then push the tag again."
+            echo "::error::No successful CI run for $GITHUB_SHA. Wait for CI on main to pass, then re-run this failed Release job (pushing the same tag again does not start a new run)."
             exit 1
           fi
 

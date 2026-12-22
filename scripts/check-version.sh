@@ -7,9 +7,12 @@
 # Prints the version on success.
 set -euo pipefail
 
-header=$(grep -m1 -E '^[[:space:]]*\*[[:space:]]*Version:' ai-summary-buttons.php | sed -E 's/.*Version:[[:space:]]*//' | tr -d '[:space:]' || true)
-constant=$(grep -m1 -E "define\(['\"]AISB_VERSION['\"]" ai-summary-buttons.php | sed -E "s/.*AISB_VERSION['\"][[:space:]]*,[[:space:]]*['\"]([^'\"]*)['\"].*/\1/" | tr -d '[:space:]' || true)
-stable=$(grep -m1 -E '^Stable tag:' readme.txt | sed -E 's/Stable tag:[[:space:]]*//' | tr -d '[:space:]' || true)
+# Header and Stable tag: trim only surrounding whitespace and CR line endings.
+# AISB_VERSION: keep the quoted value exactly, so any whitespace in it fails.
+trim() { sed -E 's/\r$//; s/^[[:space:]]+//; s/[[:space:]]+$//'; }
+header=$(grep -m1 -E '^[[:space:]]*\*[[:space:]]*Version:' ai-summary-buttons.php | sed -E 's/.*Version://' | trim || true)
+constant=$(grep -m1 -E "define\(['\"]AISB_VERSION['\"]" ai-summary-buttons.php | sed -E "s/.*AISB_VERSION['\"][[:space:]]*,[[:space:]]*['\"]([^'\"]*)['\"].*/\1/" || true)
+stable=$(grep -m1 -E '^Stable tag:' readme.txt | sed -E 's/^Stable tag://' | trim || true)
 
 echo "plugin header: '${header}'  AISB_VERSION: '${constant}'  readme Stable tag: '${stable}'" >&2
 
