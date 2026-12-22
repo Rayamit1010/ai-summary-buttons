@@ -1,0 +1,31 @@
+name: Release
+
+# Push a tag such as v2.5.3 to publish a GitHub release with the installable plugin zip.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the plugin version
+        run: |
+          header=$(grep -m1 -E '^\s*\*\s*Version:' ai-summary-buttons.php | sed -E 's/.*Version:\s*//' | tr -d '[:space:]')
+          test "v$header" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match plugin version $header"; exit 1; }
+
+      - name: Build the plugin zip
+        run: |
+          mkdir -p build/ai-summary-buttons
+          cp -r ai-summary-buttons.php readme.txt LICENSE admin assets elementor includes pro build/ai-summary-buttons/
+          cd build && zip -qr "ai-summary-buttons-${GITHUB_REF_NAME#v}.zip" ai-summary-buttons
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "build/ai-summary-buttons-${GITHUB_REF_NAME#v}.zip" --title "$GITHUB_REF_NAME" --generate-notes
