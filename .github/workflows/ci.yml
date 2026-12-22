@@ -35,9 +35,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Plugin header and readme.txt Stable tag match
-        run: |
-          header=$(grep -m1 -E '^\s*\*\s*Version:' ai-summary-buttons.php | sed -E 's/.*Version:\s*//' | tr -d '[:space:]')
-          stable=$(grep -m1 -E '^Stable tag:' readme.txt | sed -E 's/Stable tag:\s*//' | tr -d '[:space:]')
-          echo "header=$header stable=$stable"
-          test "$header" = "$stable"
+      - name: Plugin header, AISB_VERSION and readme.txt Stable tag match
+        run: bash scripts/check-version.sh

@@ -56,13 +56,14 @@ Specific buttons only:
 ## 🛠️ Development
 
 - Code style: 4-space indentation (see `.editorconfig`); PHP must stay compatible with 7.4, the minimum in `readme.txt`.
-- CI checks every PHP file's syntax on PHP 7.4, 8.1, 8.2 and 8.3, and that the plugin header version matches `readme.txt`'s Stable tag.
+- CI checks every PHP file's syntax on PHP 7.4, 8.1, 8.2 and 8.3, and runs `scripts/check-version.sh`: the plugin header `Version`, `AISB_VERSION` and `readme.txt`'s Stable tag must all be set and equal.
 
 ### Releasing
 
-1. Bump `Version:` in `ai-summary-buttons.php` and `Stable tag:` in `readme.txt` to the same number.
-2. Merge to `main`, then push a matching tag, for example `git tag v2.5.3 && git push origin v2.5.3`.
-3. The Release workflow builds `ai-summary-buttons-2.5.3.zip` and publishes it on the Releases page.
+1. Set the same number in all three places: `Version:` and `define('AISB_VERSION', ...)` in `ai-summary-buttons.php`, and `Stable tag:` in `readme.txt`. Check with `bash scripts/check-version.sh`.
+2. Merge to `main` and wait for CI on `main` to pass.
+3. Tag the merged commit on `main`, not your local branch: `git fetch origin && git tag v2.5.3 origin/main && git push origin v2.5.3`.
+4. The Release workflow publishes only if the tag matches all three version numbers, the commit is on `main`, CI passed for it, and the tag still points at it when the zip is ready. It then attaches `ai-summary-buttons-2.5.3.zip` to the release.
 
 ## 📝 License
 
