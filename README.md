@@ -53,6 +53,17 @@ Specific buttons only:
 | **Perplexity** | AI-powered search engine |
 | **Grok** | X.AI's real-time AI |
 
+## 🛠️ Development
+
+- Code style: 4-space indentation (see `.editorconfig`); PHP must stay compatible with 7.4, the minimum in `readme.txt`.
+- CI checks every PHP file's syntax on PHP 7.4, 8.1, 8.2 and 8.3, and that the plugin header version matches `readme.txt`'s Stable tag.
+
+### Releasing
+
+1. Bump `Version:` in `ai-summary-buttons.php` and `Stable tag:` in `readme.txt` to the same number.
+2. Merge to `main`, then push a matching tag, for example `git tag v2.5.3 && git push origin v2.5.3`.
+3. The Release workflow builds `ai-summary-buttons-2.5.3.zip` and publishes it on the Releases page.
+
 ## 📝 License
 
 This project is licensed under the GPL v2 or later - see the [LICENSE](LICENSE) file for details.

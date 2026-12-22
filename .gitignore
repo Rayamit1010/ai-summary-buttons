@@ -1,0 +1,17 @@
+# Build output from the release workflow
+/build/
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Logs and environment files
+*.log
+.env
